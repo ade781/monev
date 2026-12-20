@@ -387,13 +387,21 @@ class handler(BaseHTTPRequestHandler):
             force_send = query_params.get("force", ["0"])[0] in ["1", "true"] or "force" in query_params
 
             now_wib = datetime.now(monev_bot.WIB)
-            if now_wib.weekday() >= 5 and not force_send:
+            libur = monev_bot.cek_hari_libur(now_wib)
+            if libur["is_holiday"] and not force_send:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
+                status_key = "weekend_skipped" if libur["type"] == "weekend" else "holiday_skipped"
+                msg = (
+                    "Hari ini akhir pekan (Sabtu/Minggu). Pengingat dinonaktifkan."
+                    if libur["type"] == "weekend"
+                    else f"Hari ini libur ({libur['reason']}). Pengingat dinonaktifkan."
+                )
                 self.wfile.write(json.dumps({
-                    "status": "weekend_skipped",
-                    "message": "Hari ini akhir pekan (Sabtu/Minggu). Pengingat dinonaktifkan."
+                    "status": status_key,
+                    "reason": libur["reason"],
+                    "message": msg
                 }).encode("utf-8"))
                 return
 
@@ -417,13 +425,25 @@ class handler(BaseHTTPRequestHandler):
             force_send = query_params.get("force", ["0"])[0] in ["1", "true"] or "force" in query_params
 
             now_wib = datetime.now(monev_bot.WIB)
-            if now_wib.weekday() >= 5 and not force_send:
+            libur = monev_bot.cek_hari_libur(now_wib)
+            waktu_eff = (waktu_label or ("pagi" if now_wib.hour < 12 else "sore" if now_wib.hour < 20 else "malam")).lower().strip()
+            if libur["type"] == "weekend" and not force_send:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({
                     "status": "weekend_skipped",
                     "message": "Hari ini akhir pekan (Sabtu/Minggu). Monitoring status dinonaktifkan."
+                }).encode("utf-8"))
+                return
+            if libur["type"] == "holiday" and waktu_eff != "pagi" and not force_send:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "status": "holiday_skipped",
+                    "reason": libur["reason"],
+                    "message": f"Hari ini libur ({libur['reason']}). Monitoring status {waktu_eff} dinonaktifkan."
                 }).encode("utf-8"))
                 return
 
@@ -465,13 +485,21 @@ class handler(BaseHTTPRequestHandler):
                 return
 
             now_wib = datetime.now(monev_bot.WIB)
-            if now_wib.weekday() >= 5 and not force_send:
+            libur = monev_bot.cek_hari_libur(now_wib)
+            if libur["is_holiday"] and not force_send:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
+                status_key = "weekend_skipped" if libur["type"] == "weekend" else "holiday_skipped"
+                msg = (
+                    "Hari ini akhir pekan (Sabtu/Minggu). Pengisian otomatis dilewati."
+                    if libur["type"] == "weekend"
+                    else f"Hari ini libur ({libur['reason']}). Pengisian otomatis Akun 1 & Akun 2 dilewati."
+                )
                 self.wfile.write(json.dumps({
-                    "status": "weekend_skipped",
-                    "message": "Hari ini akhir pekan (Sabtu/Minggu). Pengisian otomatis dilewati."
+                    "status": status_key,
+                    "reason": libur["reason"],
+                    "message": msg
                 }).encode("utf-8"))
                 return
 
@@ -499,7 +527,8 @@ class handler(BaseHTTPRequestHandler):
         is_vercel_cron = "x-vercel-cron" in self.headers or "vercel-cron" in self.headers.get("User-Agent", "").lower()
         if is_vercel_cron:
             now_wib = datetime.now(monev_bot.WIB)
-            if now_wib.weekday() >= 5:
+            libur = monev_bot.cek_hari_libur(now_wib)
+            if libur["type"] == "weekend":
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
@@ -510,6 +539,16 @@ class handler(BaseHTTPRequestHandler):
                 return
 
             hour = now_wib.hour
+            if libur["type"] == "holiday" and hour != 9:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "status": "holiday_skipped",
+                    "reason": libur["reason"],
+                    "message": f"Hari ini libur ({libur['reason']}). Jadwal cron jam {hour} WIB dinonaktifkan."
+                }).encode("utf-8"))
+                return
             print(f"[Vercel Cron Trigger] Terdeteksi pada {now_wib} (Jam {hour} WIB)", flush=True)
             if hour == 9 and monev_bot.check_and_lock_trigger("status_pagi"):
                 res = monev_bot.kirim_status_harian(waktu_label="pagi")

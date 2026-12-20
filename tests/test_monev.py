@@ -278,5 +278,75 @@ class TestMonevCore(unittest.TestCase):
             else:
                 os.environ.pop("KEMNAKER_PASSWORD_2", None)
 
+    def test_holiday_helper_and_skip_behavior(self):
+        """Uji cek_hari_libur() dan perilaku skip Akun 1 & 2 pada libur nasional/cuti bersama"""
+        from unittest.mock import patch
+
+        # Hari kerja normal
+        workday = datetime(2026, 12, 23, 9, 0, 0, tzinfo=monev_bot.WIB)
+        self.assertFalse(monev_bot.cek_hari_libur(workday)["is_holiday"])
+
+        # Akhir pekan
+        saturday = datetime(2026, 12, 26, 9, 0, 0, tzinfo=monev_bot.WIB)
+        res_wk = monev_bot.cek_hari_libur(saturday)
+        self.assertTrue(res_wk["is_holiday"])
+        self.assertEqual(res_wk["type"], "weekend")
+
+        # Daftar tanggal libur nasional / cuti bersama di holidays.json
+        expected_holidays = {
+            "2026-12-24": "Cuti Bersama Hari Raya Natal",
+            "2026-12-25": "Hari Raya Natal",
+            "2027-01-01": "Tahun Baru 2027 Masehi",
+            "2027-01-05": "Isra Mikraj Nabi Muhammad SAW 1448 H",
+            "2027-02-05": "Cuti Bersama Tahun Baru Imlek 2578 Kongzili",
+        }
+        for ds, reason in expected_holidays.items():
+            dt = datetime.strptime(ds + " 09:00:00", "%Y-%m-%d %H:%M:%S").replace(tzinfo=monev_bot.WIB)
+            info = monev_bot.cek_hari_libur(dt)
+            self.assertTrue(info["is_holiday"], ds)
+            self.assertEqual(info["type"], "holiday", ds)
+            self.assertEqual(info["reason"], reason, ds)
+
+        # Pagi hari libur: kirim tepat 1 info Telegram tanpa login Kemnaker / sync Akun 2
+        natal_pagi = datetime(2026, 12, 25, 9, 0, 0, tzinfo=monev_bot.WIB)
+        with patch("monev_bot.datetime") as mock_dt, \
+             patch("monev_bot.kirim_telegram") as mock_tg, \
+             patch("monev_bot.login_kemnaker") as mock_login, \
+             patch("monev_bot.sync_secondary_account") as mock_sync2:
+            mock_dt.now.return_value = natal_pagi
+            mock_dt.side_effect = lambda *args, **kw: datetime(*args, **kw)
+
+            res_pagi = monev_bot.kirim_status_harian(waktu_label="pagi")
+            self.assertEqual(res_pagi["status"], "holiday_skipped")
+            self.assertTrue(res_pagi["notified"])
+            mock_tg.assert_called_once()
+            sent_text = mock_tg.call_args[0][0]
+            self.assertIn("Hari Raya Natal", sent_text)
+            self.assertIn("Akun 1 & Akun 2", sent_text)
+            mock_login.assert_not_called()
+            mock_sync2.assert_not_called()
+
+        # Jam 15/18/21 & reminder pada hari libur: diam total
+        natal_sore = datetime(2026, 12, 25, 15, 0, 0, tzinfo=monev_bot.WIB)
+        with patch("monev_bot.datetime") as mock_dt, \
+             patch("monev_bot.kirim_telegram") as mock_tg, \
+             patch("monev_bot.login_kemnaker") as mock_login, \
+             patch("monev_bot.sync_secondary_account") as mock_sync2:
+            mock_dt.now.return_value = natal_sore
+            mock_dt.side_effect = lambda *args, **kw: datetime(*args, **kw)
+
+            res_main = monev_bot.main(force=False, notify_telegram=True)
+            res_sore = monev_bot.kirim_status_harian(waktu_label="sore")
+            res_malam = monev_bot.kirim_status_harian(waktu_label="malam")
+            res_rem = monev_bot.kirim_pengingat_monev()
+
+            for r in (res_main, res_sore, res_malam, res_rem):
+                self.assertEqual(r["status"], "holiday_skipped")
+            self.assertFalse(res_sore["notified"])
+            self.assertFalse(res_malam["notified"])
+            mock_tg.assert_not_called()
+            mock_login.assert_not_called()
+            mock_sync2.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

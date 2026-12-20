@@ -87,6 +87,7 @@ _CACHED_TOKENS = {}
 _REMINDER_TEMPLATES = None
 _ACTIVITY_TEMPLATES = None
 _ACTIVITY_TEMPLATES_2 = None
+_HOLIDAYS_CACHE = None
 _TRIGGER_HISTORY = {}
 
 # Masa berlaku token SSO Kemnaker (Kemnaker asli = 21600 detik / 6 jam; kita beri batas aman 20000 detik / ~5.5 jam)
@@ -809,13 +810,72 @@ def extract_activity_snippet(text, max_words=12):
         return " ".join(words)
     return " ".join(words[:max_words]) + "..."
 
+def muat_daftar_libur():
+    """Memuat daftar hari libur nasional & cuti bersama dari holidays.json."""
+    global _HOLIDAYS_CACHE
+    if _HOLIDAYS_CACHE is None:
+        p = os.path.join(os.path.dirname(__file__), "holidays.json")
+        if os.path.exists(p):
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                _HOLIDAYS_CACHE = data if isinstance(data, dict) else {}
+            except Exception as e:
+                print(f"[Holidays] Gagal memuat holidays.json: {e}", flush=True)
+                _HOLIDAYS_CACHE = {}
+        else:
+            _HOLIDAYS_CACHE = {}
+    return _HOLIDAYS_CACHE
+
+
+def cek_hari_libur(dt_wib=None):
+    """
+    Memeriksa apakah tanggal (WIB) merupakan akhir pekan atau hari libur/cuti bersama.
+    Mengembalikan dict: {is_holiday, type, date, reason}.
+    """
+    dt = dt_wib or datetime.now(WIB)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=WIB)
+    else:
+        dt = dt.astimezone(WIB)
+    date_str = dt.strftime("%Y-%m-%d")
+
+    if dt.weekday() >= 5:
+        return {
+            "is_holiday": True,
+            "type": "weekend",
+            "date": date_str,
+            "reason": "Akhir pekan (Sabtu/Minggu)"
+        }
+
+    holidays = muat_daftar_libur()
+    reason = holidays.get(date_str)
+    if reason:
+        return {
+            "is_holiday": True,
+            "type": "holiday",
+            "date": date_str,
+            "reason": str(reason)
+        }
+
+    return {
+        "is_holiday": False,
+        "type": None,
+        "date": date_str,
+        "reason": None
+    }
+
+
 def kirim_pengingat_monev(chat_id=None, force_mode=None, force_send=False):
     today_wib = datetime.now(WIB)
     today_str = today_wib.strftime("%Y-%m-%d")
-    is_weekend = today_wib.weekday() >= 5
-    if is_weekend and not force_send:
-        print(f"[Pengingat] Hari ini akhir pekan ({today_str}). Pengingat dilewati.", flush=True)
-        return {"status": "weekend_skipped", "message": "Hari ini akhir pekan (Sabtu/Minggu). Pengingat dinonaktifkan."}
+    libur = cek_hari_libur(today_wib)
+    if libur["is_holiday"] and not force_send:
+        if libur["type"] == "weekend":
+            print(f"[Pengingat] Hari ini akhir pekan ({today_str}). Pengingat dilewati.", flush=True)
+            return {"status": "weekend_skipped", "date": today_str, "message": "Hari ini akhir pekan (Sabtu/Minggu). Pengingat dinonaktifkan."}
+        print(f"[Pengingat] Hari ini libur ({today_str}: {libur['reason']}). Pengingat dilewati.", flush=True)
+        return {"status": "holiday_skipped", "date": today_str, "reason": libur["reason"], "message": f"Hari ini libur ({libur['reason']}). Pengingat dinonaktifkan."}
 
     try:
         sudah, _ = periksa_absen_hari_ini(login_kemnaker(), today_str)
@@ -852,12 +912,7 @@ def kirim_status_harian(waktu_label=None, chat_id=None, force=False):
     today_wib = datetime.now(WIB)
     today_str = today_wib.strftime("%Y-%m-%d")
     jam_str = today_wib.strftime("%H:%M:%S")
-    is_weekend = today_wib.weekday() >= 5
-
-    # Proteksi weekend mutlak: jangan kirim status apapun ke Telegram di akhir pekan
-    if is_weekend and not force:
-        print(f"[Status Harian] Hari ini akhir pekan ({today_str}). Pengiriman status dilewati.", flush=True)
-        return {"status": "weekend_skipped", "message": "Hari ini akhir pekan (Sabtu/Minggu). Pengiriman status dinonaktifkan."}
+    libur = cek_hari_libur(today_wib)
 
     if waktu_label:
         w_norm = str(waktu_label).lower().strip()
@@ -869,6 +924,30 @@ def kirim_status_harian(waktu_label=None, chat_id=None, force=False):
             w_norm = "sore"
         else:
             w_norm = "malam"
+
+    # Proteksi akhir pekan mutlak: jangan kirim status apapun ke Telegram
+    if libur["type"] == "weekend" and not force:
+        print(f"[Status Harian] Hari ini akhir pekan ({today_str}). Pengiriman status dilewati.", flush=True)
+        return {"status": "weekend_skipped", "date": today_str, "message": "Hari ini akhir pekan (Sabtu/Minggu). Pengiriman status dinonaktifkan."}
+
+    # Proteksi hari libur nasional/cuti bersama:
+    # - 09:00 WIB (pagi): kirim 1 info singkat ke Telegram tanpa login Kemnaker
+    # - 18:00 / 21:00 WIB (sore/malam): diam total
+    if libur["type"] == "holiday" and not force:
+        if w_norm == "pagi":
+            reason_clean = safe_markdown(libur["reason"], max_len=120)
+            pesan = (
+                "🏖️ *INFO HARI LIBUR (09:00 WIB)*\n\n"
+                f"📅 *Tanggal:* `{today_str}` ({jam_str} WIB)\n"
+                f"🎉 *Keterangan:* {reason_clean}\n\n"
+                "⏸️ *Status Bot (Akun 1 & Akun 2):* Dinonaktifkan sepanjang hari ini "
+                "(tidak ada auto-monev jam 15:00, 18:00, maupun 21:00)."
+            )
+            kirim_telegram(pesan, chat_id=chat_id, reply_markup=MENU_KEYBOARD)
+            print(f"[Status Harian] Info libur pagi terkirim ({today_str}: {libur['reason']}).", flush=True)
+            return {"status": "holiday_skipped", "notified": True, "date": today_str, "reason": libur["reason"], "message": f"Info libur pagi terkirim ({libur['reason']})."}
+        print(f"[Status Harian] Hari ini libur ({today_str}: {libur['reason']}). Status {w_norm} dilewati.", flush=True)
+        return {"status": "holiday_skipped", "notified": False, "date": today_str, "reason": libur["reason"], "message": f"Hari ini libur ({libur['reason']}). Pengiriman status dinonaktifkan."}
 
     is_pagi = w_norm == "pagi"
     is_sore = w_norm == "sore"
@@ -1067,13 +1146,21 @@ def main(force=False, notify_telegram=False):
 
     print(f"=== MONEV RUNNER: {today_str} {jam_str} WIB ===", flush=True)
 
-    is_weekend = today_wib.weekday() >= 5
-    if is_weekend and not force:
-        print(f"[Weekend Skip] {today_str} adalah akhir pekan (Sabtu/Minggu). Auto-Monev dilewati.", flush=True)
+    libur = cek_hari_libur(today_wib)
+    if libur["is_holiday"] and not force:
+        if libur["type"] == "weekend":
+            print(f"[Weekend Skip] {today_str} adalah akhir pekan (Sabtu/Minggu). Auto-Monev dilewati.", flush=True)
+            return {
+                "status": "weekend_skipped",
+                "date": today_str,
+                "message": "Hari ini adalah akhir pekan (Sabtu/Minggu). Auto-Monev dilewati."
+            }
+        print(f"[Holiday Skip] {today_str} adalah hari libur ({libur['reason']}). Auto-Monev Akun 1 & Akun 2 dilewati.", flush=True)
         return {
-            "status": "weekend_skipped",
+            "status": "holiday_skipped",
             "date": today_str,
-            "message": "Hari ini adalah akhir pekan (Sabtu/Minggu). Auto-Monev dilewati."
+            "reason": libur["reason"],
+            "message": f"Hari ini libur ({libur['reason']}). Auto-Monev Akun 1 & Akun 2 dilewati."
         }
 
     try:
