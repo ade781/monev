@@ -208,5 +208,75 @@
     "activity": "Menjalankan pengujian unit (`tests/test_monev.py`) dan memverifikasi alur eksekusi bot Telegram pada proyek `monev` untuk mendukung sinkronisasi dua akun satu tim secara ringkas. Memastikan pesan status di Telegram tetap ringkas dalam satu antarmuka dan kondisi akhir pekan tetap dilewati otomatis.",
     "learning": "Memahami pengujian unit dengan mock di Python serta verifikasi alur webhook Telegram dan penjadwalan cron serverless.",
     "obstacles": "Pengujian unit yang membaca konfigurasi `.env` lokal sempat menimpa simulasi skenario akun kosong. Masalah diselesaikan dengan mengisolasi variabel modul dan environment di dalam blok pengujian."
+  },
+  {
+    "id": 98,
+    "category": "acms_handover_checklist",
+    "activity": "Membangun antarmuka formulir dan ringkasan serah terima piket antar-regu (Shift Handover) pada frontend React aplikasi ACMS ARFF YIA. Menampilkan daftar catatan operasional dari shift sebelumnya beserta tombol konfirmasi penerimaan tugas oleh Ketua Regu yang baru bertugas.",
+    "learning": "Memahami penyusunan komponen alur serah terima digital di React yang jelas dan meminimalkan miskomunikasi antar-regu dinas.",
+    "obstacles": "Catatan serah terima yang panjang sempat membuat kartu ringkasan terlihat padat di layar ponsel. Solusinya, diterapkan tampilan akordeon ringkas dengan penanda status belum dikonfirmasi."
+  },
+  {
+    "id": 99,
+    "category": "acms_hydrant_inspection",
+    "activity": "Mengembangkan halaman formulir inspeksi hydrant airside dan kartu indikator status tekanan pada frontend React ACMS ARFF YIA. Memungkinkan petugas lapangan mencatat hasil pengecekan katup, selang box hydrant, serta memantau titik suplai air bermasalah secara visual.",
+    "learning": "Mengasah kemampuan merancang formulir inspeksi infrastruktur lapangan berbasis mobile-first dengan indikator status yang kontras.",
+    "obstacles": "Petugas sempat salah memasukkan angka desimal tekanan menggunakan koma alih-alih titik pada keyboard ponsel. Penanganan normalisasi pemisah desimal ditambahkan pada input numerik."
+  },
+  {
+    "id": 100,
+    "category": "acms_training_drill_log",
+    "activity": "Merancang tampilan rekapitulasi jam latihan dan riwayat simulasi keadaan darurat (Live Fire & Rescue Drill) kru pada frontend ACMS ARFF YIA. Menyediakan filter per regu dinas (Alpha, Bravo, Charlie, Delta) serta ringkasan pencapaian target jam latihan bulanan.",
+    "learning": "Memahami penyajian data rekapitulasi pelatihan personel yang mudah dipindai oleh supervisor maupun administrator unit.",
+    "obstacles": "Daftar nama peserta latihan yang banyak dalam satu sesi sempat membuat tabel riwayat melebar. Masalah diatasi dengan menampilkan jumlah peserta pada baris utama dan rincian nama di dalam modal detail."
+  },
+  {
+    "id": 101,
+    "category": "acms_equipment_maintenance",
+    "activity": "Mengembangkan antarmuka daftar jadwal pemeliharaan preventif peralatan penyelamatan dan badge peringatan jatuh tempo servis pada frontend React ACMS ARFF YIA. Memudahkan tim logistik regu memantau status kelayakan alat seperti breathing apparatus dan hydraulic rescue tool.",
+    "learning": "Mendalami perancangan komponen daftar pemeliharaan aset dengan pewarnaan status jatuh tempo yang intuitif bagi petugas lapangan.",
+    "obstacles": "Urutan daftar peralatan sempat tercampur antara alat yang sudah mendekati jadwal servis dan yang masih aman. Penyortiran default diatur agar alat yang paling mendesak selalu tampil di urutan teratas."
+  },
+  {
+    "id": 102,
+    "category": "skyapar_qr_batch_export",
+    "activity": "Menyempurnakan fitur pratinjau cetak massal stiker QR Code dan ekspor daftar inventaris APAR per zona gedung pada frontend SkyAPAR YIA. Memastikan tata letak grid label stiker tetap presisi dan tajam saat dicetak melalui peramban desktop.",
+    "learning": "Mempelajari teknik pengaturan CSS print layout untuk pencetakan label aset berbasis kode QR agar tidak terpotong antar-halaman.",
+    "obstacles": "Margin cetak bawaan browser sempat menggeser posisi stiker pada baris terakhir halaman. Kendala diperbaiki dengan menetapkan aturan @page margin dan page-break-inside avoid pada setiap kartu label."
+  },
+  {
+    "id": 103,
+    "category": "skycare_analytics_sla",
+    "activity": "Merancang komponen visualisasi metrik SLA dan grafik tren kategori keluhan pelanggan pada dashboard admin React SkyCare YIA. Menyediakan filter rentang tanggal yang responsif serta kartu ringkasan waktu penyelesaian tiket rata-rata.",
+    "learning": "Menguasai penyajian metrik kinerja layanan (SLA) ke dalam kartu KPI dan grafik analitik yang ringkas pada antarmuka React.",
+    "obstacles": "Perubahan rentang tanggal yang cepat oleh admin sempat memicu tampilan data lama sesaat sebelum respons baru tiba. Penanganan pembatalan request lama (AbortController) diterapkan pada hook pengambil data."
+  },
+  {
+    "id": 104,
+    "category": "skycare_notification_webhook",
+    "activity": "Menguji alur pengiriman pengaduan pelanggan berprioritas tinggi dari formulir publik SkyCare YIA hingga memicu badge peringatan dan pembaruan status pada dashboard pengelola. Memastikan seluruh validasi tingkat urgensi berjalan selaras antara formulir klien dan API.",
+    "learning": "Memahami pengujian alur end-to-end antara formulir pengaduan publik dan antarmuka pemantauan admin untuk kasus prioritas tinggi.",
+    "obstacles": "Indikator prioritas tinggi pada daftar tiket di layar mobile sempat kurang menonjol dibanding tiket biasa. Warna aksen batas kiri kartu dan ikon peringatan ditambahkan untuk memperjelas prioritas."
+  },
+  {
+    "id": 105,
+    "category": "botskytrax_retry_resilience",
+    "activity": "Menjalankan pengujian skenario simulasi gangguan jaringan sementara dan memverifikasi keakuratan pencatatan log retry pada modul CLI `botskytrax`. Memastikan mekanisme percobaan ulang berjalan sesuai batas maksimal tanpa menimbulkan duplikasi pengiriman data survei.",
+    "learning": "Menguasai teknik pengujian ketahanan skrip CLI Python menggunakan mock error jaringan serta evaluasi keterbacaan log terminal.",
+    "obstacles": "Pengujian simulasi timeout awal membutuhkan waktu tunggu riil sehingga memperlambat eksekusi test suite. Masalah diatasi dengan melakukan mock pada fungsi sleep di dalam skrip pengujian."
+  },
+  {
+    "id": 106,
+    "category": "monev_template_analytics",
+    "activity": "Menambahkan dan memverifikasi cakupan unit test pada `tests/test_monev.py` untuk memastikan keutuhan pasangan template Akun 1 dan Akun 2 serta integritas struktur JSON. Memastikan seluruh kategori, panjang karakter minimal, dan keunikan ID tervalidasi otomatis.",
+    "learning": "Memahami pentingnya pengujian otomatis terhadap berkas data referensi JSON agar penambahan template baru tidak merusak alur bot.",
+    "obstacles": "Penambahan template baru tanpa memperbarui daftar kategori yang diizinkan pada unit test sempat menyebabkan kegagalan validasi. Daftar kategori dan jumlah stok pada test suite diselaraskan secara berkala."
+  },
+  {
+    "id": 107,
+    "category": "pelaporan_pdf_archive",
+    "activity": "Menyempurnakan antarmuka tabel arsip laporan bulanan dan tombol unduh dokumen pada frontend React proyek `pelaporan` serta `dashdua`. Memastikan filter periode tahun dan bulan berjalan mulus serta tampilan tabel tetap rapi di layar desktop maupun tablet.",
+    "learning": "Mengasah kemampuan penyusunan komponen tabel arsip dokumen yang responsif dan ramah pengguna pada aplikasi pelaporan operasional.",
+    "obstacles": "Nama berkas laporan yang panjang pada salah satu kolom tabel sempat mendorong tombol aksi keluar dari area pandang tablet. Penambahan text truncation dengan tooltip berhasil menjaga lebar kolom tetap stabil."
   }
 ]

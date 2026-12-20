@@ -558,5 +558,75 @@
     "activity": "Menyempurnakan bot otomasi presensi dan logbook harian (`monev_bot.py` & `api/cron.py`) yang berjalan di Vercel Serverless dengan dukungan Cloudflare Worker reverse proxy dan webhook Telegram. Menambahkan isolasi cache token SSO per akun serta mekanisme sinkronisasi akun pendamping dalam satu antarmuka bot yang ringkas.",
     "learning": "Memahami arsitektur serverless webhook tanpa state persisten, teknik isolasi cache sesi per pengguna di `/tmp`, serta orkestrasi cron scheduler lintas platform.",
     "obstacles": "Eksekusi manual saat akun utama sudah terisi sebelumnya memblokir pengisian akun pendamping. Kendala berhasil diselesaikan dengan menambahkan pengecekan status akun kedua agar tetap dapat disubmit tanpa menimpa presensi akun utama."
+  },
+  {
+    "id": 98,
+    "category": "acms_handover_checklist",
+    "activity": "Mengembangkan modul serah terima piket antar-regu (Shift Handover Checklist) pada backend Express.js aplikasi ACMS ARFF YIA. Menyusun skema tabel MySQL dan endpoint REST API untuk mencatat status kesiapan personel, peralatan komunikasi watchroom, serta catatan operasional khusus lintas pergantian shift.",
+    "learning": "Memahami perancangan alur serah terima operasional berbasis database relasional agar informasi kritis antar-regu dinas tidak terputus saat pergantian shift.",
+    "obstacles": "Data catatan serah terima dari shift malam sempat tidak muncul pada shift pagi akibat selisih batas jam pergantian tanggal. Masalah diselesaikan dengan menyelaraskan kueri berdasarkan ID shift berurutan."
+  },
+  {
+    "id": 99,
+    "category": "acms_hydrant_inspection",
+    "activity": "Merancang skema tabel dan endpoint REST API pencatatan inspeksi berkala hydrant airside serta water reservoir pada backend ACMS ARFF YIA. Menambahkan validasi rentang tekanan air (PSI/Bar), kondisi fisik katup, serta pencatatan status kelayakan titik suplai air darurat di area bandara.",
+    "learning": "Menguasai pemodelan data inspeksi infrastruktur keselamatan penerbangan dan validasi parameter teknis tekanan fluida di backend Express.js.",
+    "obstacles": "Perbedaan satuan tekanan antara alat ukur di beberapa zona hydrant sempat menyebabkan inkonsistensi data. Kendala diatasi dengan menambahkan konversi satuan otomatis ke standar Bar di lapisan service."
+  },
+  {
+    "id": 100,
+    "category": "acms_training_drill_log",
+    "activity": "Mengimplementasikan modul backend pencatatan riwayat latihan rutin dan simulasi keadaan darurat (Live Fire & Rescue Drill) kru ARFF YIA. Menyusun endpoint agregasi untuk menghitung akumulasi jam latihan per personel dan per regu dinas secara otomatis di database MySQL.",
+    "learning": "Memahami penyusunan kueri agregasi SQL untuk pelacakan kompetensi dan pemenuhan jam latihan berkala personel penyelamatan bandara.",
+    "obstacles": "Duplikasi pencatatan peserta saat satu sesi latihan melibatkan lebih dari satu regu sempat menggelembungkan total jam latihan. Hal ini diperbaiki dengan menambahkan constraint unik gabungan antara ID sesi drill dan ID personel."
+  },
+  {
+    "id": 101,
+    "category": "acms_equipment_maintenance",
+    "activity": "Membangun endpoint pelacakan jadwal pemeliharaan preventif peralatan penyelamatan (breathing apparatus, hydraulic rescue tool, thermal imaging camera) pada backend ACMS ARFF YIA. Menambahkan logika penandaan otomatis status mendekati jatuh tempo servis berkala.",
+    "learning": "Mendalami pengelolaan siklus pemeliharaan aset kritis berbasis interval waktu dan jumlah pemakaian pada sistem informasi operasional.",
+    "obstacles": "Beberapa peralatan yang sedang dalam status perbaikan eksternal tetap memicu pengingat jadwal servis rutin. Solusinya, ditambahkan status khusus 'in_service_vendor' yang menjeda sementara pengingat berkala."
+  },
+  {
+    "id": 102,
+    "category": "skyapar_qr_batch_export",
+    "activity": "Mengoptimalkan endpoint generator data label QR Code massal dan rekapitulasi audit APAR per gedung terminal pada backend SkyAPAR YIA. Menerapkan paginasi berbasis cursor dan caching ringan agar pengambilan ratusan data aset untuk pencetakan label berjalan cepat.",
+    "learning": "Mempelajari optimasi kueri pengunduhan data massal di Express.js dan pengurangan beban database saat pembuatan paket cetak label QR.",
+    "obstacles": "Permintaan cetak massal untuk seluruh terminal sekaligus sempat memicu lonjakan penggunaan memori di server. Kendala diatasi dengan membatasi ukuran batch per permintaan dan streaming respons JSON."
+  },
+  {
+    "id": 103,
+    "category": "skycare_analytics_sla",
+    "activity": "Mengembangkan endpoint agregasi metrik SLA (Service Level Agreement) penanganan tiket pengaduan pelanggan pada backend Express.js SkyCare YIA. Menghitung rata-rata waktu respons awal, durasi penyelesaian tiket, serta persentase pemenuhan target layanan per kategori keluhan.",
+    "learning": "Menguasai perhitungan selisih waktu operasional di SQL dan penyusunan ringkasan KPI layanan pelanggan berbasis API.",
+    "obstacles": "Tiket yang masuk di luar jam operasional atau akhir pekan sempat membuat rata-rata waktu respons terlihat lambat. Masalah diselesaikan dengan menambahkan perhitungan durasi efektif sesuai jam kerja layanan."
+  },
+  {
+    "id": 104,
+    "category": "skycare_notification_webhook",
+    "activity": "Mengintegrasikan mekanisme notifikasi webhook otomatis ke kanal internal tim layanan pelanggan pada backend SkyCare YIA setiap kali tiket pengaduan berprioritas tinggi masuk. Menambahkan antrean pengiriman asinkron agar kegagalan webhook tidak memblokir respons formulir pengguna.",
+    "learning": "Memahami pola desain pengiriman notifikasi asinkron (fire-and-forget dengan retry) untuk menjaga keandalan endpoint utama.",
+    "obstacles": "Latensi dari layanan penerima webhook eksternal sempat memperlambat waktu respons submit tiket pengguna. Hal ini diatasi dengan memisahkan eksekusi webhook ke proses latar belakang non-blocking."
+  },
+  {
+    "id": 105,
+    "category": "botskytrax_retry_resilience",
+    "activity": "Menambahkan mekanisme exponential backoff retry dan pencatatan log terstruktur pada skrip CLI Python `botskytrax` untuk menangani gangguan koneksi jaringan sementara saat pengiriman data survei. Memastikan kode status HTTP 5xx dan timeout ditangani secara anggun tanpa menghentikan batch.",
+    "learning": "Menguasai implementasi strategi retry dengan jeda eksponensial di Python serta pengelolaan log eksekusi CLI yang mudah diaudit.",
+    "obstacles": "Percobaan ulang otomatis pada error validasi 4xx sebelumnya ikut diulang sehingga membuang waktu eksekusi. Logika diperbaiki agar retry hanya dijalankan pada error jaringan atau status 5xx."
+  },
+  {
+    "id": 106,
+    "category": "monev_template_analytics",
+    "activity": "Menyempurnakan fungsi sinkronisasi riwayat template dan validasi anti-duplikasi pada `monev_bot.py` agar pemilihan template cadangan dan pelaporan sisa stok berjalan akurat di lingkungan serverless. Menambahkan pemeriksaan konsistensi ID pasangan antara `templates.json` dan `templates_2.json`.",
+    "learning": "Memahami pengelolaan konsistensi data referensi antar-akun pada bot otomasi serverless tanpa database eksternal.",
+    "obstacles": "Sinkronisasi riwayat dari API Kemnaker terkadang mengembalikan potongan teks yang sedikit berbeda akibat pemangkasan spasi. Normalisasi whitespace ditambahkan saat pencocokan aktivitas."
+  },
+  {
+    "id": 107,
+    "category": "pelaporan_pdf_archive",
+    "activity": "Mengembangkan endpoint pengarsipan laporan bulanan dan pengindeksan riwayat dokumen pada backend proyek `pelaporan`. Menyediakan parameter filter berdasarkan tahun, bulan, dan kategori unit kerja agar penelusuran arsip laporan operasional berjalan cepat.",
+    "learning": "Mendalami perancangan API arsip dokumen terstruktur dan pengindeksan kolom periode waktu di database relasional.",
+    "obstacles": "Pengambilan daftar arsip lintas tahun sempat melambat karena belum adanya indeks pada kolom periode laporan. Penambahan indeks komposit tahun-bulan berhasil memangkas waktu kueri secara signifikan."
   }
 ]

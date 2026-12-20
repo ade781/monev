@@ -120,15 +120,15 @@ class TestMonevCore(unittest.TestCase):
         self.assertIn("session_token", cookie_names)
 
     def test_template_stock_and_themes(self):
-        """Uji stok 80 template, pasangan templates_2.json, dan fokus pengembangan aplikasi"""
+        """Uji stok 90 template, pasangan templates_2.json, dan fokus pengembangan aplikasi"""
         templates = monev_bot.muat_semua_template()
-        self.assertEqual(len(templates), 80)
+        self.assertEqual(len(templates), 90)
         
         # Seluruh template harus memiliki ID unik dan non-empty fields
         ids = [t["id"] for t in templates]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(min(ids), 18)
-        self.assertEqual(max(ids), 97)
+        self.assertEqual(max(ids), 107)
         
         for t in templates:
             self.assertTrue(len(t["activity"]) > 80)
@@ -160,17 +160,21 @@ class TestMonevCore(unittest.TestCase):
                 "skyapar_inventory", "skyapar_inspection_sync",
                 "skycare_architecture", "skycare_design_system", "skycare_export_security",
                 "botskytrax_survey_cli", "botskytrax_validation_vote",
-                "pelaporan_dashdua_ui", "monev_automation_sync"
+                "pelaporan_dashdua_ui", "monev_automation_sync",
+                "acms_handover_checklist", "acms_hydrant_inspection", "acms_training_drill_log",
+                "acms_equipment_maintenance", "skyapar_qr_batch_export", "skycare_analytics_sla",
+                "skycare_notification_webhook", "botskytrax_retry_resilience",
+                "monev_template_analytics", "pelaporan_pdf_archive"
             ])
 
-        # Sisa template belum terpakai harus tepat 80
+        # Sisa template belum terpakai harus tepat 90
         _, sisa, total = monev_bot.ambil_template_belum_terpakai()
-        self.assertEqual(sisa, 80)
-        self.assertEqual(total, 80)
+        self.assertEqual(sisa, 90)
+        self.assertEqual(total, 90)
 
-        # Uji 30 template pasangan di templates_2.json (ID 68-97) berbeda redaksi dari Akun 1
+        # Uji 40 template pasangan di templates_2.json (ID 68-107) berbeda redaksi dari Akun 1
         templates_2 = monev_bot.muat_semua_template_2()
-        self.assertEqual(len(templates_2), 30)
+        self.assertEqual(len(templates_2), 40)
         map_1 = {t["id"]: t for t in templates}
         for t2 in templates_2:
             self.assertIn(t2["id"], map_1)
